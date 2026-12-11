@@ -17,7 +17,7 @@ const PP = (()=>{
   }
 
   // ---------- registro ----------
-  const registrado=()=>!!store.get('pp_tel');
+  const registrado=()=>!!store.get('pp_tel')&&!!store.get('pp_nac');
   function htmlRegistro(){ return `
 <div id="ppReg" class="ppCapa">
   <div class="ppMarca"><img src="${base}img/logo.png" alt="Pizzas Plaza"></div>
@@ -27,6 +27,8 @@ const PP = (()=>{
   <form id="ppRegForm" class="ppForm" autocomplete="on">
     <label>Tu nombre<input id="ppNom" name="name" autocomplete="given-name" maxlength="40" required placeholder="Ej. Ana"></label>
     <label>Tu celular (10 dígitos)<input id="ppTel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" required placeholder="55 1234 5678"></label>
+    <label>Tu fecha de nacimiento<span class="ppNac"><select id="ppNacD" required><option value="">Día</option>${Array.from({length:31},(_, i)=>`<option>${i+1}</option>`).join('')}</select><select id="ppNacM" required><option value="">Mes</option>${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].map((m,i)=>`<option value="${i+1}">${m}</option>`).join('')}</select><select id="ppNacA" required><option value="">Año</option>${Array.from({length:100},(_, i)=>`<option>${new Date().getFullYear()-10-i}</option>`).join('')}</select></span></label>
+    <p class="ppMayor">Solo para mayores de 18 años.</p>
     <label class="ppCheck"><input type="checkbox" id="ppAviso" required> <span>Leí y acepto el <a href="${base}aviso.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
     <label class="ppCheck"><input type="checkbox" id="ppPromos" checked> <span>Quiero recibir promociones de Pizzas Plaza por WhatsApp.</span></label>
     <div id="ppRegErr" class="ppErr"></div>
@@ -35,16 +37,24 @@ const PP = (()=>{
   <p class="ppSlogan">Hechas en serio, no en serie</p>
 </div>`; }
   let alRegistrar=null;
-  function pedirRegistro(cb){ alRegistrar=cb; $('ppReg').classList.add('on'); setTimeout(()=>$('ppNom').focus(),100); }
+  function pedirRegistro(cb){ alRegistrar=cb; if(store.get('pp_nombre')&&!$('ppNom').value) $('ppNom').value=store.get('pp_nombre'); const t=store.get('pp_tel'); if(t&&!$('ppTel').value){ $('ppTel').value=t; $('ppTel').dispatchEvent(new Event('input')); }
+    if(store.get('pp_tel')&&!store.get('pp_nac')) $('ppRegErr').textContent='Nuevo: confirma tu fecha de nacimiento para seguir jugando.';
+    $('ppReg').classList.add('on'); setTimeout(()=>(store.get('pp_tel')?$('ppNacD'):$('ppNom')).focus(),100); }
+  function edad(a,m,d){ const h=new Date(); let e=h.getFullYear()-a; if(h.getMonth()+1<m||(h.getMonth()+1===m&&h.getDate()<d)) e--; return e; }
   async function enviarRegistro(e){
     e.preventDefault(); const tel=$('ppTel').value.replace(/\D/g,'').slice(-10), nom=$('ppNom').value.trim();
     if(nom.length<2){ $('ppRegErr').textContent='Escribe tu nombre.'; return; }
     if(tel.length!==10){ $('ppRegErr').textContent='El celular debe tener 10 dígitos.'; return; }
+    const nd=+$('ppNacD').value, nm=+$('ppNacM').value, na=+$('ppNacA').value;
+    if(!nd||!nm||!na){ $('ppRegErr').textContent='Elige tu fecha de nacimiento.'; return; }
+    if(new Date(na,nm-1,nd).getDate()!==nd){ $('ppRegErr').textContent='Esa fecha no existe. Revísala.'; return; }
+    if(edad(na,nm,nd)<18){ $('ppRegErr').textContent='Lo sentimos: el registro es solo para mayores de 18 años.'; return; }
+    const nac=na+'-'+String(nm).padStart(2,'0')+'-'+String(nd).padStart(2,'0');
     if(!$('ppAviso').checked){ $('ppRegErr').textContent='Necesitas aceptar el aviso de privacidad.'; return; }
     $('ppRegOk').disabled=true; $('ppRegOk').textContent='GUARDANDO…'; $('ppRegErr').textContent='';
-    try{ const r=await api({accion:'registrar',tel,nombre:nom,suc:sucursal(),promos:$('ppPromos').checked?1:''}); if(!r.ok) throw new Error(r.error||'error'); }
+    try{ const r=await api({accion:'registrar',tel,nombre:nom,suc:sucursal(),promos:$('ppPromos').checked?1:'',nac}); if(!r.ok) throw new Error(r.error||'error'); }
     catch(err){ $('ppRegOk').disabled=false; $('ppRegOk').textContent='¡LISTO, A JUGAR!'; $('ppRegErr').textContent='No se pudo guardar. Revisa tu conexión e intenta otra vez.'; return; }
-    store.set('pp_tel',tel); store.set('pp_nombre',nom);
+    store.set('pp_tel',tel); store.set('pp_nombre',nom); store.set('pp_nac',nac);
     $('ppRegOk').disabled=false; $('ppRegOk').textContent='¡LISTO, A JUGAR!';
     $('ppReg').classList.remove('on'); const cb=alRegistrar; alRegistrar=null; cb&&cb();
   }
@@ -52,7 +62,7 @@ const PP = (()=>{
   // intercepta botones de inicio: si no hay registro, primero pide los datos
   function proteger(ids){ ids.forEach(id=>{ const b=$(id); if(!b) return;
     b.addEventListener('click',e=>{ if(registrado()){ partida('inicio'); return; } e.stopImmediatePropagation(); e.preventDefault(); pedirRegistro(()=>b.click()); },true); }); }
-  function cambiarNumero(){ store.del('pp_tel'); store.del('pp_nombre'); pedirRegistro(null); }
+  function cambiarNumero(){ store.del('pp_tel'); store.del('pp_nombre'); store.del('pp_nac'); pedirRegistro(null); }
 
   // ---------- cupón ----------
   function htmlCupon(){ return `
