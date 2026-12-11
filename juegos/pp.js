@@ -219,3 +219,36 @@ const SND=(()=>{
     gana:()=>seq([523,659,784,1046,784,1046,1318],'triangle',.09,.13), pierde:()=>seq([392,330,262,196],'sawtooth',.06,.18) };
 })();
 window.vib=window.vib||(ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}});
+
+// ===== Jingle de fondo en las pantallas iniciales (parque, avatar y portada de cada juego) =====
+const JINGLE=(()=>{
+  const base=(document.currentScript&&document.currentScript.src)||location.href;
+  const VOL=.35; let au=null, quiere=false, desbloq=false, fade=null, btn=null;
+  const visible=el=>{ if(!el||!el.getClientRects().length) return false; const cs=getComputedStyle(el); return cs.display!=='none'&&cs.visibility!=='hidden'&&parseFloat(cs.opacity)>.05; };
+  // ¿Estamos en una pantalla inicial? Parque/avatar: siempre (data-jingle en <body>). Juegos: mientras se vea #inicio.
+  const enInicio=()=>document.body&&(document.body.dataset.jingle==='1'||visible(document.getElementById('inicio')));
+  function crear(){ if(au) return; au=new Audio(new URL('audio/jingle.mp3',base).href); au.loop=true; au.preload='auto'; au.volume=0; au.setAttribute('playsinline',''); }
+  function rampa(v,ms,fin){ clearInterval(fade); const v0=au.volume,t0=performance.now();
+    fade=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/ms); au.volume=Math.max(0,Math.min(1,v0+(v-v0)*k)); if(k>=1){ clearInterval(fade); fin&&fin(); } },40); }
+  let objetivo=0;
+  function tick(){
+    const mute=typeof SND!=='undefined'&&SND.muted, ini=enInicio();
+    quiere=ini&&!mute&&!document.hidden&&desbloq;
+    if(btn){ btn.style.display=ini?'':'none'; btn.textContent=mute?'🔇':'🎵'; }
+    if(!desbloq) return; crear();
+    if(quiere&&objetivo!==VOL){ objetivo=VOL; const p=au.paused?au.play():Promise.resolve(); p.then(()=>rampa(VOL,900)).catch(()=>{ objetivo=0; }); }
+    else if(!quiere&&objetivo!==0){ objetivo=0; rampa(0,450,()=>{ if(objetivo===0) au.pause(); }); }
+  }
+  function desbloquear(){ if(desbloq) return; desbloq=true; crear(); tick(); }
+  ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,desbloquear,{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',tick);
+  function botonPropio(){ // solo si la página no trae su propio botón de sonido
+    if(document.getElementById('mute')) return;
+    btn=document.createElement('button'); btn.id='ppJingleBtn'; btn.setAttribute('aria-label','Música');
+    btn.style.cssText='position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;width:42px;height:42px;border-radius:50%;border:3px solid #FCC10C;background:#C8102E;color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.3)';
+    btn.onclick=e=>{ e.stopPropagation(); if(typeof SND!=='undefined') SND.toggle(); desbloquear(); tick(); };
+    document.body.appendChild(btn); }
+  function init(){ botonPropio(); setInterval(tick,300); tick(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+  return { tick, get audio(){return au} };
+})();

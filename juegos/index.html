@@ -54,12 +54,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0A0F2C;font-family:Nu
 @keyframes flota{50%{transform:translateY(-10px)}}
 </style>
 </head>
-<body>
+<body data-jingle="1">
 <canvas id="gl"></canvas>
 <div id="carga"><img src="img/saludando.webp" alt=""><b>ABRIENDO EL PARQUE…</b></div>
 <div id="barra">
   <div class="marca"><div class="plato"><img src="img/logo.png" alt="Pizzas Plaza"></div></div>
-  <div style="display:flex;gap:6px"><a class="bot" id="bAvatar" href="avatar/" style="text-decoration:none">🧑<span class="t"> YO</span></a><button class="bot" id="bCupon">🎟️<span class="t"> MI CUPÓN</span></button><button class="bot" id="bLista">📋<span class="t"> LISTA</span></button></div>
+  <div style="display:flex;gap:6px"><a class="bot" id="bAvatar" href="avatar/" style="text-decoration:none">🧑<span class="t"> YO</span></a><button class="bot" id="bCupon">🎟️<span class="t"> MI CUPÓN</span></button><button class="bot" id="mute" aria-label="Música">🎵</button><button class="bot" id="bLista">📋<span class="t"> LISTA</span></button></div>
 </div>
 <div id="hola"></div>
 <div id="enLinea"></div>
@@ -434,5 +434,6 @@ function bucle(ts){ const dt=Math.min(.05,(ts-prev)/1000); prev=ts; reloj+=dt;
 mundo(); requestAnimationFrame(bucle);
 window.__PK={ATR,abrir,cam,get listo(){return listo},get pas(){return paseantes}};
 </script>
+<script>(function(){const b=document.getElementById('mute');const p=()=>b.textContent=SND.muted?'🔇':'🎵';p();b.onclick=e=>{e.stopPropagation();SND.toggle();p();JINGLE.tick();};})();</script>
 </body>
 </html>
