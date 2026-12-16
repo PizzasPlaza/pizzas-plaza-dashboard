@@ -403,14 +403,19 @@ function interior(R,t){
   const gs=ctx.createLinearGradient(0,R*.35,0,R); gs.addColorStop(0,'#FFFFFF'); gs.addColorStop(1,'#C9DCF2');
   ctx.fillStyle=gs; ctx.beginPath(); ctx.moveTo(-R,R); for(let x=-1;x<=1.001;x+=.05) ctx.lineTo(x*R,suelo(x)*R); ctx.lineTo(R,R); ctx.fill();
   // escenografía
-  arbol(-R*.48,R*.43,R*.62,t);
-  cajas(R*.5,R*.46,R);
+  arbol(-R*.52,R*.43,R*.58,t);
+  ctx.save(); ctx.translate(R*.55,R*.44); ctx.scale(.75,.75); cajas(0,0,R); ctx.restore();
   const p=PERS.find(x=>x.id===esfera.c)||PERS[0];
+  const reparto=['pose_2','pepperoni','queso','pina','jamon','jalapeno'].filter(id=>id!==p.id&&!(p.amigo?false:id==='pose_2'));
+  const otros=p.amigo?reparto:reparto.filter(id=>id!=='pose_2');
+  // [x, base y, alto, giro] — fila de atrás primero, luego la de enfrente
+  const SLOTS=[[-.36,.47,.27,1],[.36,.47,.27,-1],[-.64,.66,.3,1],[.64,.67,.3,-1],[-.3,.81,.24,1],[.32,.82,.24,-1]];
+  const pintaOtro=(i)=>{ const id=otros[i]; if(!id) return; const sl=SLOTS[i];
+    sprite(IMG[id],sl[0]*R,sl[1]*R+Math.sin(t*2.4+i)*R*.012,sl[2]*R*(id==='pose_2'?1.3:1),-ang*.8+Math.sin(t*2+i*1.3)*.06,sl[3]); };
   const bob=Math.sin(t*2.2)*R*.015, inc=-ang*.6+Math.sin(t*1.7)*.03;
-  const lados=p.amigo?[['pose_2',.40],[p.id==='queso'?'pepperoni':'queso',.34]]:[['pepperoni',.34],['queso',.34]];
-  sprite(IMG[p.id],0,R*.56+bob,R*(p.amigo?.56:.74),inc);
-  sprite(IMG[lados[0][0]],-R*.5,R*.66+Math.sin(t*2.6+1)*R*.012,R*lados[0][1],-ang*.8+Math.sin(t*2+1)*.06,1);
-  sprite(IMG[lados[1][0]],R*.52,R*.67+Math.sin(t*2.4+2)*R*.012,R*lados[1][1],-ang*.8+Math.sin(t*2.3)*.06,-1);
+  pintaOtro(0); pintaOtro(1);
+  sprite(IMG[p.id],0,R*.6+bob,R*(p.amigo?.48:.62),inc);
+  for(let i=2;i<otros.length;i++) pintaOtro(i);
   // nieve acumulada encima del suelo delantero
   ctx.fillStyle='rgba(255,255,255,.95)'; ctx.beginPath(); ctx.ellipse(0,R*.83,R*.75,R*.12,0,0,6.28); ctx.fill();
   regaloDibujo(0,R*.8,R,regaloT);
