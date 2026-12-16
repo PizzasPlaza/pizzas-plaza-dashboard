@@ -163,6 +163,34 @@ if(regalo){ regalo={p:String(regalo.p||'').slice(0,20),d:String(regalo.d||'').sl
 else if(Q.get('para')){ regalo={p:Q.get('para').trim().slice(0,20),d:'Pizzas Plaza',m:'Gracias por ser parte de la familia Pizzas Plaza este año. ¡Que no te falte pizza en Nochebuena! 🍕',c:'saludando',pp:1}; }
 let esfera={c:regalo?regalo.c:'saludando', para:regalo?regalo.p:''};
 
+
+// ---------- música de fondo: Jingle Bells (dominio público) estilo cajita musical ----------
+const MUSICA=(()=>{
+  const N={C:523,D:587,E:659,F:698,G:784};
+  const M='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'
+    .split(' ').map(x=>[N[x[0]],parseFloat(x.slice(1))]);
+  const BAJO=[131,131,131,131,175,131,147,196,131,131,131,131,175,131,196,131];
+  const notas=[]; let b=0; M.forEach(([f,d])=>{ notas.push({b,f,d}); b+=d; });
+  BAJO.forEach((f,i)=>{ notas.push({b:i*4,f,d:2,bajo:1}); notas.push({b:i*4+2,f:f*1.5,d:2,bajo:1}); });
+  for(let i=0;i<64;i++) notas.push({b:i+.5,f:4200,d:.1,cascabel:1});
+  notas.sort((a,b)=>a.b-b.b);
+  const TOT=64, PASO=.27; let on=false, t0=0, idx=0, vuelta=0, timer=null, ctx0=null;
+  function ahora(){ return performance.now()/1000; }
+  function prog(){
+    if(!on) return; const lim=ahora()+.35;
+    while(true){ const n=notas[idx], tn=t0+(vuelta*TOT+n.b)*PASO; if(tn>lim) break;
+      const c=Math.max(0,tn-ahora());
+      if(!SND.muted){
+        if(n.cascabel) SND.t(n.f+Math.random()*600,.06,'sine',.008,0,c);
+        else if(n.bajo) SND.t(n.f,.45,'triangle',.035,0,c);
+        else { SND.t(n.f,Math.max(.35,n.d*PASO*1.6),'sine',.06,0,c); SND.t(n.f*2,.18,'triangle',.018,0,c); }
+      }
+      idx++; if(idx>=notas.length){ idx=0; vuelta++; } }
+  }
+  return { start(){ if(on) return; SND.on(); on=true; t0=ahora()+.15; idx=0; vuelta=0; timer=setInterval(prog,100); } };
+})();
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>MUSICA.start(),{once:true,passive:true}));
+
 // ---------- canvas ----------
 let W=0,H=0,DPR=1;
 const L={cx:0,cy:0,R:100}, LT={cx:0,cy:0,R:100};   // layout actual y destino
@@ -433,7 +461,7 @@ function bucle(now){
   if(tormenta>0) tormenta-=dt;
   if(fase==='tormenta'&&tFase>2.4&&!arrastre){ ponFase('sorpresa'); }
   if(fase==='sorpresa'){ regaloT+=dt;
-    if(regaloT>=.8&&regaloT-dt<.8){ for(let i=0;i<90;i++) conf.push({x:rnd(-.05,.05),y:.62,vx:rnd(-1.1,1.1),vy:rnd(-2.2,-.9),a:rnd(0,6),va:rnd(-8,8),t:0,c:['#FCC10C','#C8102E','#0F7B3E','#fff','#5BD3FF'][i%5]}); cajita(); vib(40); }
+    if(regaloT>=.8&&regaloT-dt<.8){ for(let i=0;i<90;i++) conf.push({x:rnd(-.05,.05),y:.62,vx:rnd(-1.1,1.1),vy:rnd(-2.2,-.9),a:rnd(0,6),va:rnd(-8,8),t:0,c:['#FCC10C','#C8102E','#0F7B3E','#fff','#5BD3FF'][i%5]}); SND.seq([1568,2093,2637,3136],'sine',.05,.07); vib(40); }
     if(regaloT>2.2&&modo==='juego'){ fase='listo'; mostrarCarta(); } }
   dibujar();
   requestAnimationFrame(bucle);
