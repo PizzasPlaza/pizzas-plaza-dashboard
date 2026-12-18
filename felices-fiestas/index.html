@@ -358,7 +358,7 @@ const MUSICA=(()=>{
     if(!on) return; const lim=ahora()+.35;
     while(true){ const n=notas[idx], tn=t0+(vuelta*TOT+n.b)*PASO; if(tn>lim) break;
       const c=Math.max(0,tn-ahora());
-      if(!SND.muted && !(window.VOZ&&VOZ.hablando)){
+      if(!SND.muted){
         if(n.cascabel) SND.t(n.f+Math.random()*600,.06,'sine',.008,0,c);
         else if(n.bajo) SND.t(n.f,.45,'triangle',.035,0,c);
         else { SND.t(n.f,Math.max(.35,n.d*PASO*1.6),'sine',.06,0,c); SND.t(n.f*2,.18,'triangle',.018,0,c); }
@@ -369,22 +369,6 @@ const MUSICA=(()=>{
 })();
 ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>MUSICA.start(),{once:true,passive:true}));
 
-
-// ---------- voz: el teléfono lee el mensaje (Web Speech API) ----------
-const VOZ=(()=>{
-  const ok='speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  let voz=null, hablando=false;
-  function elegir(){ if(!ok) return; const vs=speechSynthesis.getVoices();
-    voz=vs.find(v=>/es[-_]MX/i.test(v.lang))||vs.find(v=>/es[-_](US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null; }
-  if(ok){ elegir(); speechSynthesis.onvoiceschanged=elegir; }
-  function decir(txt){ if(!ok||SND.muted) return false; try{ speechSynthesis.cancel(); }catch(e){}
-    const u=new SpeechSynthesisUtterance(txt.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));
-    u.lang=voz?voz.lang:'es-MX'; if(voz) u.voice=voz; u.pitch=1.35; u.rate=1.02; u.volume=1;
-    u.onstart=()=>{hablando=true}; u.onend=u.onerror=()=>{hablando=false};
-    hablando=true; speechSynthesis.speak(u); return true; }
-  function desbloquear(){ if(!ok) return; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
-  return { ok, decir, desbloquear, get hablando(){return hablando}, callar(){ try{speechSynthesis.cancel()}catch(e){} hablando=false; } };
-})();
 
 // ---------- canvas ----------
 let W=0,H=0,DPR=1;
@@ -706,21 +690,15 @@ function iniciar(){
   if(regalo){ $('iniDe').style.display=''; $('iniDe').textContent=regalo.pp?(regalo.p?'¡'+regalo.p+', Plázido te mandó una esfera!':'Plázido te mandó una esfera'):(regalo.d||'Alguien')+' te mandó una esfera navideña';
     $('iniTxt').textContent='Límpiala, agítala y descubre lo que hay adentro.'; }
 }
-$('bAbrir').addEventListener('click',()=>{ SND.on(); VOZ.desbloquear(); SND.click(); pedirMovimiento(); hojas(null); modo='juego'; crearEscarcha(true); ponFase('escarcha'); });
+$('bAbrir').addEventListener('click',()=>{ SND.on(); SND.click(); pedirMovimiento(); hojas(null); modo='juego'; crearEscarcha(true); ponFase('escarcha'); });
 function mostrarCarta(){
   modo='carta';
   if(regalo){ $('cPara').textContent=regalo.p?('Para '+regalo.p):'¡Feliz Navidad!'; $('cMsg').textContent=regalo.m||'¡Feliz Navidad!'; $('cDe').textContent=regalo.d?('— '+regalo.d):'';  }
   else { $('cPara').textContent='¡Feliz Navidad!'; $('cMsg').textContent='Gracias por ser parte de la familia Pizzas Plaza este año. ¡Que no te falte pizza en Nochebuena!'; $('cDe').textContent='— Plázido y sus amigos';  }
   hud(null); hojas('carta');
-  setTimeout(()=>{ if(modo==='carta') leerCarta(); },500);
-}
-function leerCarta(){
-  const para=$('cPara').textContent, msg=$('cMsg').textContent, de=$('cDe').textContent.replace(/^—\s*/,'');
-  const txt=(regalo&&regalo.pp)||!regalo ? `¡Jo jo jo! Hola${regalo&&regalo.p?' '+regalo.p:''}, soy Plázido. ${msg}` : `${para}. ${msg}. Con cariño, ${de}.`;
-  VOZ.decir(txt);
 }
 
-$('bOtra').addEventListener('click',()=>{ VOZ.callar(); hojas(null); modo='juego'; regaloT=-1; ponFase('agitar'); });
+$('bOtra').addEventListener('click',()=>{ hojas(null); modo='juego'; regaloT=-1; ponFase('agitar'); });
 $('bCrear').addEventListener('click',abrirCrear);
 
 // ---------- crear ----------
@@ -732,7 +710,7 @@ function marcarPers(){ [...$('pers').children].forEach(b=>b.classList.toggle('se
 function contar(){ $('cuenta').textContent=$('inMsg').value.length+'/120'; }
 $('inMsg').addEventListener('input',contar);
 $('inPara').addEventListener('input',()=>{ esfera.para=$('inPara').value.trim(); });
-function abrirCrear(){ VOZ.callar();
+function abrirCrear(){
     modo='crear'; fase='espera'; regaloT=-1; escAlpha=0; hud(null);
   esfera.c=esfera.c||'santa'; esfera.para=''; $('inPara').value=''; $('inMsg').value=''; contar();
   $('inDe').value=store.get('ff_nombre')||''; $('err').textContent=''; marcarPers(); hojas('crear'); $('crear').scrollTop=0;
@@ -772,7 +750,7 @@ Promise.all([IMG.saludando,IMG.feliz,LOGO].map(cargada)).then(()=>{
 
 // ---------- sonido ----------
 function pintarMute(){ $('bMute').textContent=SND.muted?'🔇':'🔊'; }
-$('bMute').addEventListener('click',()=>{ SND.toggle(); if(SND.muted) VOZ.callar(); pintarMute(); }); pintarMute();
+$('bMute').addEventListener('click',()=>{ SND.toggle(); if(SND.muted) pintarMute(); }); pintarMute();
 
 // ---------- arranque ----------
 $('logoIni').src=IMGSRC['logo.png']; medir(); iniciar(); requestAnimationFrame(bucle);
